@@ -30,7 +30,15 @@ export default class areplUtils {
             return undefined;
         }
 
-        const environment = await envsApi.getEnvironment(vscode.window.activeTextEditor?.document.uri);
+        let uri = vscode.window.activeTextEditor?.document.uri;
+        // if the env API gets the URI of a untitled document (a document not saved to disk),
+        // it will use the python version correlated with the global scope
+        // This is less accurate than the workspace scope, so if there's a known workspace, use that instead
+        if (vscode.window.activeTextEditor?.document.isUntitled && vscode.workspace.workspaceFolders?.length == 1) {
+            uri = vscode.workspace.workspaceFolders[0].uri
+        }
+
+        const environment = await envsApi.getEnvironment(uri);
         return environment ? environment.execInfo.run.executable : undefined;
     }
 
