@@ -12,6 +12,9 @@ export default class vscodeUtils {
 
         const envVar = setting.match(/\${env:([^}]+)}/)
         if(envVar){
+            // @ts-ignore if user has non-existant env var, that's a user error
+            // granted, we could handle this error better
+            // todo: report the error to user in a nicer way
             setting = setting.replace("${env:"+envVar[1]+"}", process.env[envVar[1]])
         }
         
@@ -83,7 +86,7 @@ export default class vscodeUtils {
     /**
      * returns current workspace folder uri or undefined if no folder open
      */
-    static getCurrentWorkspaceFolderUri(): vscode.Uri{
+    static getCurrentWorkspaceFolderUri() {
         const workspaceFolders = vscode.workspace.workspaceFolders
         if(workspaceFolders && workspaceFolders.length > 0 && workspaceFolders[0]){
             return workspaceFolders[0].uri

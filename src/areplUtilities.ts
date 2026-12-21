@@ -5,6 +5,9 @@ import {settings} from "./settings"
 import { PythonShell } from "python-shell";
 import vscodeUtils from "./vscodeUtilities"
 
+import { PythonExtension } from '@vscode/python-extension';
+import { PythonEnvironments, PythonEnvironmentApi } from '@vscode/python-environments';
+
 /**
  * utilities specific to AREPL
  */
@@ -18,35 +21,68 @@ export default class areplUtils {
         return vscodeUtils.expandPathSetting(envFilePath)
     }
 
-    public static async getPythonPath(resource: vscode.Uri = null): Promise<string> {
-        // see bottom of file for license
-        // adapted from vscode-restructuredtext/vscode-restructuredtext#224
-        const extension = vscode.extensions.getExtension('ms-python.python')
-        if (!extension) {
-            const pythonPath = settings().get<string>('pythonPath')
-            return pythonPath ? pythonPath : PythonShell.defaultPythonPath
+    private static async tryGetPythonPathFromEnvironmentsAPI(): Promise<string | undefined> {
+        let envsApi = null
+        try {
+            // error will be thrown if ext not installed
+            envsApi = await PythonEnvironments.api();
+        } catch {
+            return undefined;
         }
-        const usingNewInterpreterStorage = extension.packageJSON?.featureFlags?.usingNewInterpreterStorage
-        if (usingNewInterpreterStorage) {
-            if (!extension.isActive) {
-                await extension.activate()
-            }
-            const pythonPath = extension.exports.settings.getExecutionDetails(resource).execCommand
-            if(!pythonPath){
-                const pythonPath = settings().get<string>('pythonPath')
-                return pythonPath ? pythonPath : PythonShell.defaultPythonPath
-            }
-            return pythonPath[0]; // might be more elements if conda, but we are not bothering to support that yet
-        } else {
-            let pythonPath = vscodeUtils.getSettingOrOtherExtSettingAsDefault<string>("AREPL", "python", "pythonPath")
-            if(!pythonPath) pythonPath = PythonShell.defaultPythonPath
-            return vscodeUtils.expandPathSetting(pythonPath)
+
+        let uri = vscode.window.activeTextEditor?.document.uri;
+        // if the env API gets the URI of a untitled document (a document not saved to disk),
+        // it will use the python version correlated with the global scope
+        // This is less accurate than the workspace scope, so if there's a known workspace, use that instead
+        if (vscode.window.activeTextEditor?.document.isUntitled && vscode.workspace.workspaceFolders?.length == 1) {
+            uri = vscode.workspace.workspaceFolders[0].uri
         }
+
+        const environment = await envsApi.getEnvironment(uri);
+        return environment ? environment.execInfo.run.executable : undefined;
+    }
+
+    private static async tryGetPythonPathFromPythonAPI(): Promise<string | undefined> {
+        let pythonApi = null
+        try {
+            // error will be thrown if ext not installed
+            pythonApi = await PythonExtension.api();
+        } catch {
+            return undefined;
+        }
+        const environments = pythonApi.environments;
+        const environmentPath = environments.getActiveEnvironmentPath();
+        return environmentPath?.path
+    }
+
+    public static async getPythonPath(): Promise<string> {
+        console.log("Trying to find python path")
+        console.log("Tier 1: Try Python Environments API (newer, preferred)")
+        let pythonPath = await this.tryGetPythonPathFromEnvironmentsAPI();
+        if (pythonPath) {
+            return pythonPath;
+        }
+
+        console.log("Tier 2: Try Python Extension API (legacy)")
+        pythonPath = await this.tryGetPythonPathFromPythonAPI();
+        if (pythonPath) {
+            return pythonPath;
+        }
+
+        console.log("Tier 3: AREPL's pythonPath setting")
+        pythonPath = settings().get<string>('pythonPath');
+        if (pythonPath) {
+            return pythonPath;
+        }
+
+        console.log("Tier 4: System default")
+        return PythonShell.defaultPythonPath;
     }
 
     static insertDefaultImports(editor: vscode.TextEditor){
         return editor.edit((editBuilder) => {
             let imports = settings().get<string[]>("defaultImports")
+            if (!imports) return
 
             imports = imports.filter(i => i.trim() != "")
             if(imports.length == 0) return
@@ -68,19 +104,3 @@ export default class areplUtils {
     }
 
 }
-
-/**
- * getPythonPath falls under the below License:
-reStructuredText for Visual Studio Code
-Copyright (c) Lex Li
-
-All rights reserved. 
-
-MIT License
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the ""Software""), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED *AS IS*, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
- */
