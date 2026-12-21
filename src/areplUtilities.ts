@@ -30,7 +30,7 @@ export default class areplUtils {
             return undefined;
         }
 
-        const environment = await envsApi.getEnvironment(undefined);
+        const environment = await envsApi.getEnvironment(vscode.window.activeTextEditor?.document.uri);
         return environment ? environment.execInfo.run.executable : undefined;
     }
 
