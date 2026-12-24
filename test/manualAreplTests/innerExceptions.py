@@ -23,21 +23,21 @@ except Exception as e:
 
 """
 Traceback (most recent call last):
-  line 6, in foo2
-  line 2, in foo
+  line 10, in foo2
+  line 6, in foo
 Exception
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  line 11, in <module>
-  line 8, in foo2
+  line 15, in <module>
+  line 12, in foo2
 NameError: name 'fah' is not defined
 
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  line 13, in <module>
+  line 17, in <module>
 NameError: name 'fah' is not defined
 
 """
