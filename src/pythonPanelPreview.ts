@@ -27,13 +27,10 @@ export default class PythonPanelPreview {
     <p style="font-size:14px">⚠ <b style="color:red">WARNING:</b> code is evaluated WHILE YOU TYPE - don't try deleting files/folders! ⚠</p>
     <p>Evaluation while you type can be turned off or adjusted in the settings</p>
     <br>
-    <h3>AREPL v3.0.0 🦋 - Monarch</h3>
+    <h3>AREPL v3.0.1 🦋 - Tiger Swallowtail</h3>
     <ul>
-    <li>🦋 <a href="https://github.com/Almenon/AREPL-vscode/issues/439">AREPL now restarts the python backend each run. This eliminates many bugs, although you may see more CPU utilization.</a></li>
-    <li>🐛 AREPL will no longer crash when there is a infinite loop</li>
-    <li>🔧 #$save feature has been removed</li>
-    <li>🔧 Removed keepPreviousVars setting</li>
-    <li>🔧 arepl_store variable has been removed. If you still use this please <a href="https://github.com/Almenon/AREPL-vscode/issues">file an issue</a> and I might be able to add it back in.</li>
+    <li>🐛 <a href="https://github.com/Almenon/AREPL-vscode/issues/547">Fixed an outdated integration where the wrong python version could be used for AREPL</a></li>
+    <li>📝 AREPL no longer guarantees compatability with Python 3.8. </li>
     </ul>
     <br>
     
