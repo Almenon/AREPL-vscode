@@ -146,7 +146,8 @@ if r.status_code == 200:
                 ${userVarsCode}
                 let jsonRenderer = renderjson.set_icons('+', '-') // default icons look a bit wierd, overriding
                     .set_show_to_level(${settings().get("show_to_level")}) 
-                    .set_max_string_length(${settings().get("max_string_length")});
+                    .set_max_string_length(${settings().get("max_string_length")})
+                    .set_sort_objects(true); // keep variables in alphabetical order
                 document.getElementById("results").appendChild(jsonRenderer(userVars));
             }
             </script>`
